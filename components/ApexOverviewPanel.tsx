@@ -3,8 +3,7 @@
 /**
  * OVERVIEW lamp panel - same design as the Apex app's top-left HUD
  * (OverviewMode.jsx): glowing filament line + sliding node + "OVERVIEW"
- * label, live clock/date and Tel-Aviv weather (open-meteo, same endpoint
- * as the app).
+ * label, live clock/date and the visitor's own weather (open-meteo).
  *
  * Clicking the lamp opens the tiles. They are deliberately three different
  * kinds of thing, and each says which it is before it is pressed: "What is
@@ -15,6 +14,7 @@
 
 import { useEffect, useState } from "react";
 import { Sparkles, Instagram, Facebook, Linkedin, ArrowUpRight } from "lucide-react";
+import { useWeather } from "./useWeather";
 
 const ACCENT = "#00e5ff";
 const WCODE: Record<number, string> = { 0: "Clear", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Fog", 51: "Drizzle", 53: "Drizzle", 55: "Drizzle", 61: "Rain", 63: "Rain", 65: "Heavy rain", 71: "Snow", 73: "Snow", 75: "Snow", 80: "Showers", 81: "Showers", 82: "Showers", 95: "Storm", 96: "Storm", 99: "Storm" };
@@ -30,26 +30,12 @@ const TILES: Tile[] = [
 
 function Clock() {
   const [now, setNow] = useState<Date | null>(null);
-  const [wx, setWx] = useState<{ temp: number | null; code: number | null; city: string } | null>(null);
+  const { wx, status, locate } = useWeather();
 
   useEffect(() => {
     setNow(new Date());
     const id = setInterval(() => setNow(new Date()), 30000);
     return () => clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    let ok = true;
-    // Via our own API route, so open-meteo never sees visitor IPs. The route
-    // returns the visitor's own city + weather (Vercel geo headers).
-    const load = () =>
-      fetch("/api/weather")
-        .then((r) => r.json())
-        .then((d) => { if (ok) setWx({ temp: d.current?.temperature_2m ?? null, code: d.current?.weather_code ?? null, city: d.city || "your town" }); })
-        .catch(() => {});
-    load();
-    const id = setInterval(load, 1200000);
-    return () => { ok = false; clearInterval(id); };
   }, []);
 
   if (!now) return <div style={{ height: 48 }} />;
@@ -66,7 +52,15 @@ function Clock() {
         <div>
           <div style={{ fontSize: 22, fontWeight: 300, color: `${ACCENT}e6` }}>{wx.temp != null ? Math.round(wx.temp) + "°C" : "-"}</div>
           <div style={{ fontSize: 9.5, letterSpacing: "0.12em", color: "rgba(240,237,232,0.5)", marginTop: 2, textTransform: "uppercase" }}>
-            {(wx.city || "").toUpperCase()}{wx.city && wx.code != null ? " · " : ""}{wx.code != null ? (WCODE[wx.code] || "").toUpperCase() : ""}
+            {wx.located ? (
+              <>{(wx.city || "").toUpperCase()}{wx.city && wx.code != null ? " · " : ""}{wx.code != null ? (WCODE[wx.code] || "").toUpperCase() : ""}</>
+            ) : (
+              <button type="button" onClick={locate} disabled={status === "asking"}
+                title="Asks your browser for your location to show the local weather"
+                style={{ background: "none", border: 0, borderBottom: `1px dotted ${ACCENT}88`, padding: "0 0 2px", font: "inherit", letterSpacing: "inherit", textTransform: "inherit", color: "inherit", cursor: "pointer" }}>
+                {status === "asking" ? "Locating…" : status === "failed" ? "Location unavailable - retry" : "Use my location"}
+              </button>
+            )}
           </div>
         </div>
       )}

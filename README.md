@@ -14,7 +14,7 @@ shader backdrop + the overview lamp panel are **MIT community components from
 > (assembly, states, voice-driven energy) lives in a separate repository with its own
 > access - what you see here is the orb + reasoning-graph interface only.
 
-> Built with Next.js 15 + React 19. Runtime deps: `lucide-react` (icons) and
+> Built with Next.js 16 + React 19. Runtime deps: `lucide-react` (icons) and
 > `three` / `@react-three/fiber` / `@react-three/postprocessing` (the particle core) —
 > all MIT-licensed.
 
@@ -50,7 +50,7 @@ Then `npm run build` for a production build, or deploy to Vercel in one click.
 ## Customise
 
 - **Social links** → edit `TILES` in `components/ApexOverviewPanel.tsx`.
-- **Weather** → auto-detects the **visitor's** city on Vercel (geo headers); edit `FALLBACK` in `app/api/weather/route.ts` to change the off-Vercel / localhost default.
+- **Weather** → auto-detects the **visitor's** city on Vercel (geo headers); anywhere else the panel offers **Use my location**, which asks the browser first.
 - **Agents & copy** → the `ROSTER` and `INFO` maps in `components/ApexWorld.tsx`.
 - **Backdrop** → the shader in `components/ShaderBackground.jsx`; its opacity/tint are set where `<ShaderBackground>` is used in `ApexWorld.tsx`.
 
